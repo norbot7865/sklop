@@ -269,6 +269,31 @@
       (is (true? (srce/get ctx :beta)) "the second row provided into the root")
       (finally (srce/dispose-subtree! ctx)))))
 
+(deftest async-profile-settles-and-disposes-in-reverse-order
+  (let [ctx (srce/root)
+        stopped (atom [])
+        setup (promise)
+        plugins {:source {:name :source
+                          :apply (fn [c _]
+                                   (srce/provide! c :ready true {:in (:parent c)})
+                                   (srce/effect c (fn [] #(swap! stopped conj :source)))
+                                   {:srce/setup setup})}
+                 :consumer {:name :consumer :inject [:ready]
+                            :apply (fn [_ _] #(swap! stopped conj :consumer))}}
+        table {:profiles {:demo {:rows [{:id :source :plugin :source}
+                                        {:id :consumer :plugin :consumer}]}}}
+        rows (:rows (sklop/compose (sklop/layers table :demo)))
+        fibers (sklop/mount-rows! ctx rows {:resolve-source (comp plugins :plugin)
+                                            :timeout-ms 0})]
+    (try
+      (is (= [[:source :starting] [:consumer :pending]]
+             (mapv (juxt :id :state) (sklop/inactive-rows rows fibers))))
+      (deliver setup nil)
+      (srce/settle! ctx)
+      (is (empty? (sklop/inactive-rows rows fibers)))
+      (finally (srce/dispose-subtree! ctx)))
+    (is (= [:consumer :source] @stopped))))
+
 (deftest a-caller-supplied-policy-owns-the-card
   (let [card (sklop/describe {:plugin :alpha :config {:x 1}}
                              {:describe-source (fn [_]
