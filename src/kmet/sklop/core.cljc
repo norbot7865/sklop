@@ -231,7 +231,8 @@
                       {:type :kmet.sklop/duplicate-row :ids (vec dupes)})))
     {:rows rows :patches patches :dropped (:dropped composed)}))
 
-(defn- pad [s width] (format (str "%-" width "s") s))
+(defn- pad [s width]
+  (str s (apply str (repeat (- width (count s)) " "))))
 
 (defn- render-row
   "One row line: id and source aligned, then the card (name when it differs,

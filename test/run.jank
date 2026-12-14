@@ -1,0 +1,6 @@
+(require '[clojure.test :as test])
+(require 'kmet.sklop.test-core)
+
+(let [result (test/run-tests 'kmet.sklop.test-core)]
+  (when-not (and (pos? (:test result)) (test/successful? result))
+    (throw (ex-info "Composition tests failed" result))))

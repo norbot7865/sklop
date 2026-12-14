@@ -25,7 +25,7 @@
 (defn- error-type
   "The :type of the exception F throws, or nil."
   [f]
-  (try (f) nil (catch Exception e (:type (ex-data e)))))
+  (try (f) nil (catch #?(:jank cpp/jank.runtime.object_ref :default Exception) e (:type (ex-data e)))))
 
 (defn- ids [composed]
   (mapv :id (:rows composed)))
